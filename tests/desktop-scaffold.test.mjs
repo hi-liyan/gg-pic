@@ -78,6 +78,33 @@ test("settings use glass tabs and a bottom sidebar gear entry", () => {
   assert.match(styles, /backdrop-filter/);
 });
 
+test("workspace controls use local shadcn ui primitives", () => {
+  const componentFiles = [
+    "src/components/ui/button.tsx",
+    "src/components/ui/input.tsx",
+    "src/components/ui/textarea.tsx",
+    "src/components/ui/select.tsx",
+    "src/components/ui/tabs.tsx",
+  ];
+  const createWorkspace = readFileSync(resolve(root, "src/components/CreateWorkspace.tsx"), "utf8");
+  const historyWorkspace = readFileSync(resolve(root, "src/components/HistoryWorkspace.tsx"), "utf8");
+  const settingsWorkspace = readFileSync(resolve(root, "src/components/SettingsWorkspace.tsx"), "utf8");
+
+  for (const relativePath of componentFiles) {
+    assert.ok(existsSync(resolve(root, relativePath)), `${relativePath} must exist`);
+  }
+
+  for (const source of [createWorkspace, historyWorkspace, settingsWorkspace]) {
+    assert.doesNotMatch(source, /<(button|input|textarea|select|option)\b/);
+  }
+
+  assert.match(createWorkspace, /\.\/ui\/textarea/);
+  assert.match(createWorkspace, /\.\/ui\/select/);
+  assert.match(historyWorkspace, /\.\/ui\/button/);
+  assert.match(settingsWorkspace, /\.\/ui\/input/);
+  assert.match(settingsWorkspace, /\.\/ui\/tabs/);
+});
+
 test("provider settings refreshes real models and exposes them to the workspace", () => {
   // 刷新能力需要跨越前端调用、原生命令、供应商请求与创作页模型选择。
   const api = readFileSync(resolve(root, "src/api.ts"), "utf8");

@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { getAppConfig, refreshProviderModels, saveProviderConfig } from "../api";
 import { usePreferences } from "../i18n";
 import type { AppPreferences, ProviderConfigInput } from "../types";
-import { Button, Select, Tabs } from "./ui";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 
 /** 设置页可切换的标签值。 */
 type SettingsTab = "general" | "provider";
@@ -91,33 +94,35 @@ export function SettingsWorkspace() {
       </section>
 
       {/* 玻璃分段标签在两个配置区域之间切换。 */}
-      <Tabs
-        ariaLabel={t("settings")}
-        items={[
-          { value: "general", label: t("basicSettings") },
-          { value: "provider", label: t("providerSettings") },
-        ]}
-        onValueChange={setActiveTab}
-        value={activeTab}
-      />
+      <Tabs onValueChange={(value) => setActiveTab(value as SettingsTab)} value={activeTab}>
+        {/* 玻璃分段标签在两个配置区域之间切换。 */}
+        <TabsList aria-label={t("settings")}>
+          <TabsTrigger value="general">{t("basicSettings")}</TabsTrigger>
+          <TabsTrigger value="provider">{t("providerSettings")}</TabsTrigger>
+        </TabsList>
 
-      {/* 基础设置标签承载语言和主题。 */}
-      {activeTab === "general" && (
-        <section aria-label={t("basicSettings")} className="settings-card" role="tabpanel">
+        {/* 基础设置标签承载语言和主题。 */}
+        <TabsContent value="general">
+          <section aria-label={t("basicSettings")} className="settings-card">
           <div className="settings-section-heading">
             <h3>{t("language")}</h3>
             <p>{t("languageDescription")}</p>
           </div>
           <Select
-            aria-label={t("language")}
-            onChange={(event) => void handlePreferencesChange({
+            onValueChange={(value) => void handlePreferencesChange({
               ...preferences,
-              locale: event.target.value as AppPreferences["locale"],
+              locale: value as AppPreferences["locale"],
             })}
             value={preferences.locale}
           >
-            <option value="zh-CN">{t("simplifiedChinese")}</option>
-            <option value="en-US">{t("english")}</option>
+            {/* 语言选择使用 Shadcn 下拉框，保持偏好即时持久化。 */}
+            <SelectTrigger aria-label={t("language")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="zh-CN">{t("simplifiedChinese")}</SelectItem>
+              <SelectItem value="en-US">{t("english")}</SelectItem>
+            </SelectContent>
           </Select>
 
           <div className="settings-section-heading settings-section-heading-spaced">
@@ -125,16 +130,21 @@ export function SettingsWorkspace() {
             <p>{t("themeDescription")}</p>
           </div>
           <Select
-            aria-label={t("displayTheme")}
-            onChange={(event) => void handlePreferencesChange({
+            onValueChange={(value) => void handlePreferencesChange({
               ...preferences,
-              theme: event.target.value as AppPreferences["theme"],
+              theme: value as AppPreferences["theme"],
             })}
             value={preferences.theme}
           >
-            <option value="light">{t("light")}</option>
-            <option value="dark">{t("dark")}</option>
-            <option value="system">{t("system")}</option>
+            {/* 主题选择保持浅色、深色与系统跟随三种选项。 */}
+            <SelectTrigger aria-label={t("displayTheme")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="light">{t("light")}</SelectItem>
+              <SelectItem value="dark">{t("dark")}</SelectItem>
+              <SelectItem value="system">{t("system")}</SelectItem>
+            </SelectContent>
           </Select>
           {preferenceStatus !== "idle" && (
             <p className={preferenceStatus === "saved" ? "form-status is-success" : "form-status is-error"}>
@@ -142,26 +152,28 @@ export function SettingsWorkspace() {
               {preferenceStatus === "saved" ? t("settingsSaved") : t("unableToSave")}
             </p>
           )}
-        </section>
-      )}
+          </section>
+        </TabsContent>
 
-      {/* 供应商标签保留原有表单功能。 */}
-      {activeTab === "provider" && (
-        <section aria-label={t("providerSettings")} className="settings-card" role="tabpanel">
+        {/* 供应商标签保留原有表单功能。 */}
+        <TabsContent value="provider">
+          <section aria-label={t("providerSettings")} className="settings-card">
           <div className="settings-section-heading">
             <p className="eyebrow">{t("openAiCompatibleProvider")}</p>
             <h3>{t("providerSettings")}</h3>
             <p>{t("credentialsDescription")}</p>
           </div>
           <label className="field-label" htmlFor="provider-name">{t("providerName")}</label>
-          <input
+          {/* 供应商名称通过 Shadcn 输入框更新本地表单。 */}
+          <Input
             id="provider-name"
             onChange={(event) => setProviderForm({ ...providerForm, provider_name: event.target.value })}
             type="text"
             value={providerForm.provider_name}
           />
           <label className="field-label" htmlFor="base-url">{t("baseUrl")}</label>
-          <input
+          {/* 基础地址通过 Shadcn 输入框更新本地表单。 */}
+          <Input
             id="base-url"
             onChange={(event) => setProviderForm({ ...providerForm, base_url: event.target.value })}
             placeholder="https://api.example.com/v1"
@@ -170,7 +182,8 @@ export function SettingsWorkspace() {
           />
           <label className="field-label" htmlFor="api-key">{t("apiKey")}</label>
           <div className="secret-field">
-            <input
+            {/* API Key 仅以受控状态短暂存在于 WebView。 */}
+            <Input
               autoComplete="off"
               id="api-key"
               onChange={(event) => setProviderForm({ ...providerForm, api_key: event.target.value })}
@@ -190,15 +203,20 @@ export function SettingsWorkspace() {
           </div>
           <label className="field-label" htmlFor="protocol">{t("protocolPriority")}</label>
           <Select
-            id="protocol"
-            onChange={(event) => setProviderForm({
+            onValueChange={(value) => setProviderForm({
               ...providerForm,
-              protocol_priority: event.target.value as ProviderConfigInput["protocol_priority"],
+              protocol_priority: value as ProviderConfigInput["protocol_priority"],
             })}
             value={providerForm.protocol_priority}
           >
-            <option value="images-first">{t("imagesFirst")}</option>
-            <option value="responses-first">{t("responsesFirst")}</option>
+            {/* 协议优先级沿用原有两种供应商请求顺序。 */}
+            <SelectTrigger id="protocol">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="images-first">{t("imagesFirst")}</SelectItem>
+              <SelectItem value="responses-first">{t("responsesFirst")}</SelectItem>
+            </SelectContent>
           </Select>
           <div className="settings-actions">
             {/* 刷新操作使用当前表单内容调用真实供应商接口。 */}
@@ -232,8 +250,9 @@ export function SettingsWorkspace() {
               {providerStatus === "saved" ? t("settingsSaved") : t("unableToSave")}
             </p>
           )}
-        </section>
-      )}
+          </section>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

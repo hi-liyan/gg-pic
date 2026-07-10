@@ -54,11 +54,11 @@ body {
   min-height: 100vh;
 }
 
-button, input, select, textarea { font: inherit; }
+button, input, textarea { font: inherit; }
 
 button { cursor: pointer; }
 
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+button:focus-visible, input:focus-visible, textarea:focus-visible, [role="combobox"]:focus-visible, [role="tab"]:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 3px;
 }
@@ -145,7 +145,7 @@ h1 { font-size: 25px; line-height: 1.2; margin: 0; }
 
 .field-label { color: var(--text-muted); display: block; font-size: 12px; font-weight: 650; margin: 18px 0 8px; }
 
-input, textarea, .ui-select {
+.ui-input, .ui-textarea, .ui-select {
   background: color-mix(in srgb, var(--surface-strong) 82%, transparent);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -156,11 +156,58 @@ input, textarea, .ui-select {
   width: 100%;
 }
 
-textarea { min-height: 160px; resize: vertical; }
+.ui-textarea { min-height: 160px; resize: vertical; }
 
-input::placeholder, textarea::placeholder { color: var(--text-faint); }
+.ui-input::placeholder, .ui-textarea::placeholder { color: var(--text-faint); }
 
-input:focus, .ui-select:focus, textarea:focus { background: var(--surface-strong); border-color: var(--border-strong); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); outline: none; }
+.ui-input:focus, .ui-select:focus, .ui-textarea:focus { background: var(--surface-strong); border-color: var(--border-strong); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); outline: none; }
+
+/* Shadcn 下拉触发器在玻璃字段中对齐当前值和展开图标。 */
+.ui-select { align-items: center; display: inline-flex; justify-content: space-between; text-align: left; }
+
+/* 展开图标弱化为辅助信息，避免抢占字段内容。 */
+.ui-select-chevron { color: var(--text-faint); flex: 0 0 auto; }
+
+/* Shadcn 下拉浮层延续应用的半透明玻璃表面。 */
+.ui-select-content {
+  backdrop-filter: blur(20px) saturate(145%);
+  background: color-mix(in srgb, var(--surface-strong) 94%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 16px 34px var(--shadow);
+  color: var(--text);
+  min-width: var(--radix-select-trigger-width);
+  overflow: hidden;
+  padding: 4px;
+  z-index: 50;
+}
+
+/* 下拉内容区限制在可用高度内，以支持长模型列表滚动。 */
+.ui-select-viewport { max-height: min(320px, var(--radix-select-content-available-height)); overflow-y: auto; }
+
+/* Shadcn 选项提供鼠标、键盘高亮和已选中状态。 */
+.ui-select-item {
+  align-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  font-size: 13px;
+  gap: 8px;
+  grid-template-columns: 16px minmax(0, 1fr);
+  min-height: 34px;
+  outline: none;
+  padding: 7px 9px;
+  user-select: none;
+}
+
+/* 高亮项使用较强玻璃背景，保证键盘导航清晰。 */
+.ui-select-item[data-highlighted] { background: var(--surface-muted); color: var(--text); }
+
+/* 禁用项降低透明度并取消交互光标。 */
+.ui-select-item[data-disabled] { cursor: not-allowed; opacity: 0.45; }
+
+/* 选中图标预留固定宽度，避免选项文本横向跳动。 */
+.ui-select-item-indicator { align-items: center; display: inline-flex; height: 16px; justify-content: center; width: 16px; }
 
 .reference-dropzone {
   align-items: center;
@@ -262,6 +309,12 @@ input:focus, .ui-select:focus, textarea:focus { background: var(--surface-strong
 .ui-tab:hover { color: var(--text); }
 
 .ui-tab.is-active { background: var(--surface-strong); border-color: var(--border); box-shadow: 0 5px 14px var(--shadow); color: var(--text); }
+
+/* Radix 标签使用属性表达激活状态，沿用旧标签的玻璃高亮。 */
+.ui-tab[data-state="active"] { background: var(--surface-strong); border-color: var(--border); box-shadow: 0 5px 14px var(--shadow); color: var(--text); }
+
+/* 默认移除 Radix 内容面板的焦点轮廓，由内部字段承接焦点。 */
+.ui-tab-content { outline: none; }
 
 .settings-card {
   backdrop-filter: blur(28px) saturate(135%);

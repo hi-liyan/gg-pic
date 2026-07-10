@@ -1,6 +1,6 @@
 import { Images, Search } from "lucide-react";
-import { Button } from "./ui";
 import { usePreferences } from "../i18n";
+import { Button } from "./ui/button";
 
 /** 历史图库工作区，后续接入本地历史列表。 */
 export function HistoryWorkspace() {

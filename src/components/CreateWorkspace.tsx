@@ -1,8 +1,10 @@
 import { ImagePlus, Paperclip, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button, Select } from "./ui";
 import { getAppConfig } from "../api";
 import { usePreferences } from "../i18n";
+import { Button } from "./ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Textarea } from "./ui/textarea";
 
 /** 创作工作区，收集提示词、参考图和生成参数。 */
 export function CreateWorkspace() {
@@ -32,7 +34,8 @@ export function CreateWorkspace() {
           <h2>{t("prompt")}</h2>
         </div>
         <label className="field-label" htmlFor="image-prompt">{t("describeImage")}</label>
-        <textarea
+        {/* 提示词使用 Shadcn 文本域，保持受控输入状态。 */}
+        <Textarea
           id="image-prompt"
           onChange={(event) => setPrompt(event.target.value)}
           placeholder={t("promptPlaceholder")}
@@ -65,29 +68,52 @@ export function CreateWorkspace() {
         </div>
         <label className="field-label" htmlFor="model">{t("model")}</label>
         {/* 模型下拉框仅展示供应商刷新后返回的真实模型。 */}
-        <Select id="model" onChange={(event) => setModel(event.target.value)} value={model}>
-          <option disabled value="">{t("refreshModelsInSettings")}</option>
-          {availableModels.map((availableModel) => (
-            <option key={availableModel} value={availableModel}>{availableModel}</option>
-          ))}
+        <Select onValueChange={setModel} value={model}>
+          {/* 触发器保留标签关联，便于辅助技术识别字段。 */}
+          <SelectTrigger id="model">
+            <SelectValue placeholder={t("refreshModelsInSettings")} />
+          </SelectTrigger>
+          <SelectContent>
+            {availableModels.map((availableModel) => (
+              <SelectItem key={availableModel} value={availableModel}>{availableModel}</SelectItem>
+            ))}
+          </SelectContent>
         </Select>
         <label className="field-label" htmlFor="size">{t("size")}</label>
-        <Select defaultValue="1024x1024" id="size">
-          <option>1024x1024</option>
-          <option>1536x1024</option>
-          <option>1024x1536</option>
+        <Select defaultValue="1024x1024">
+          {/* 尺寸选择沿用现有默认尺寸。 */}
+          <SelectTrigger id="size">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1024x1024">1024x1024</SelectItem>
+            <SelectItem value="1536x1024">1536x1024</SelectItem>
+            <SelectItem value="1024x1536">1024x1536</SelectItem>
+          </SelectContent>
         </Select>
         <label className="field-label" htmlFor="format">{t("format")}</label>
-        <Select defaultValue="png" id="format">
-          <option value="png">PNG</option>
-          <option value="webp">WebP</option>
-          <option value="jpeg">JPEG</option>
+        <Select defaultValue="png">
+          {/* 输出格式选择保持原有格式选项。 */}
+          <SelectTrigger id="format">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="png">PNG</SelectItem>
+            <SelectItem value="webp">WebP</SelectItem>
+            <SelectItem value="jpeg">JPEG</SelectItem>
+          </SelectContent>
         </Select>
         <label className="field-label" htmlFor="count">{t("images")}</label>
-        <Select defaultValue="1" id="count">
-          <option value="1">{t("oneImage")}</option>
-          <option value="2">{t("twoImages")}</option>
-          <option value="4">{t("fourImages")}</option>
+        <Select defaultValue="1">
+          {/* 生成数量保持原有枚举值。 */}
+          <SelectTrigger id="count">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1">{t("oneImage")}</SelectItem>
+            <SelectItem value="2">{t("twoImages")}</SelectItem>
+            <SelectItem value="4">{t("fourImages")}</SelectItem>
+          </SelectContent>
         </Select>
         <Button className="generate-button" disabled={!prompt.trim()} type="submit">
           <Sparkles aria-hidden="true" size={17} />
