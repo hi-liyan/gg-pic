@@ -40,6 +40,8 @@ export interface ProviderConfigView {
   masked_api_key: string;
   /** 图片协议优先级。 */
   protocol_priority: ProtocolPriority;
+  /** 从供应商接口刷新并缓存的可用模型标识。 */
+  available_models: string[];
   /** 最近一次使用的生成参数。 */
   last_options: GenerationOptions;
   /** 可选的参考图字段名称。 */

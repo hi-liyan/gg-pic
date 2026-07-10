@@ -77,3 +77,25 @@ test("settings use glass tabs and a bottom sidebar gear entry", () => {
   assert.match(styles, /\.ui-tabs/);
   assert.match(styles, /backdrop-filter/);
 });
+
+test("provider settings refreshes real models and exposes them to the workspace", () => {
+  // 刷新能力需要跨越前端调用、原生命令、供应商请求与创作页模型选择。
+  const api = readFileSync(resolve(root, "src/api.ts"), "utf8");
+  const types = readFileSync(resolve(root, "src/types.ts"), "utf8");
+  const config = readFileSync(resolve(root, "src-tauri/src/config.rs"), "utf8");
+  const commands = readFileSync(resolve(root, "src-tauri/src/commands.rs"), "utf8");
+  const provider = readFileSync(resolve(root, "src-tauri/src/provider.rs"), "utf8");
+  const main = readFileSync(resolve(root, "src-tauri/src/main.rs"), "utf8");
+  const settings = readFileSync(resolve(root, "src/components/SettingsWorkspace.tsx"), "utf8");
+  const workspace = readFileSync(resolve(root, "src/components/CreateWorkspace.tsx"), "utf8");
+
+  assert.match(api, /refreshProviderModels/);
+  assert.match(types, /available_models/);
+  assert.match(config, /available_models/);
+  assert.match(commands, /refresh_provider_models/);
+  assert.match(provider, /fetch_models/);
+  assert.match(provider, /\/models/);
+  assert.match(main, /refresh_provider_models/);
+  assert.match(settings, /handleModelsRefresh/);
+  assert.match(workspace, /available_models/);
+});

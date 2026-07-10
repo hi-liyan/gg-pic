@@ -19,3 +19,8 @@ export function savePreferences(preferences: AppPreferences): Promise<AppConfigV
 export function saveProviderConfig(provider: ProviderConfigInput): Promise<AppConfigView> {
   return invoke<AppConfigView>("save_provider_config", { provider });
 }
+
+/** 使用当前表单中的供应商地址和密钥拉取可用模型。 */
+export function refreshProviderModels(provider: ProviderConfigInput): Promise<AppConfigView> {
+  return invoke<AppConfigView>("refresh_provider_models", { provider });
+}

@@ -68,6 +68,9 @@ pub struct ProviderConfig {
     pub api_key: String,
     /// 接口协议调用优先级。
     pub protocol_priority: ProtocolPriority,
+    /// 最近一次从供应商接口成功刷新到的模型标识。
+    #[serde(default)]
+    pub available_models: Vec<String>,
     /// 最近使用的生成参数。
     pub last_options: GenerationOptions,
     /// 可选的参考图字段名称覆盖。
@@ -94,6 +97,8 @@ pub struct ProviderConfigView {
     pub masked_api_key: String,
     /// 接口协议调用优先级。
     pub protocol_priority: ProtocolPriority,
+    /// 最近一次从供应商接口成功刷新到的模型标识。
+    pub available_models: Vec<String>,
     /// 最近使用的生成参数。
     pub last_options: GenerationOptions,
     /// 可选的参考图字段名称覆盖。
@@ -177,6 +182,7 @@ impl Default for ProviderConfig {
             base_url: String::new(),
             api_key: String::new(),
             protocol_priority: ProtocolPriority::ImagesFirst,
+            available_models: Vec::new(),
             last_options: GenerationOptions::default(),
             reference_image_field: None,
         }
@@ -201,6 +207,7 @@ impl ProviderConfig {
             base_url: self.base_url.clone(),
             masked_api_key: mask_secret(&self.api_key),
             protocol_priority: self.protocol_priority.clone(),
+            available_models: self.available_models.clone(),
             last_options: self.last_options.clone(),
             reference_image_field: self.reference_image_field.clone(),
         }

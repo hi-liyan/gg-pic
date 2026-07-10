@@ -1,6 +1,6 @@
 import { Check, Eye, EyeOff, RefreshCw, Save } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getAppConfig, saveProviderConfig } from "../api";
+import { getAppConfig, refreshProviderModels, saveProviderConfig } from "../api";
 import { usePreferences } from "../i18n";
 import type { AppPreferences, ProviderConfigInput } from "../types";
 import { Button, Select, Tabs } from "./ui";
@@ -28,6 +28,8 @@ export function SettingsWorkspace() {
   const [preferenceStatus, setPreferenceStatus] = useState<"idle" | "saved" | "error">("idle");
   // 记录供应商保存反馈。
   const [providerStatus, setProviderStatus] = useState<"idle" | "saved" | "error">("idle");
+  // 记录模型刷新过程，避免重复发起远程请求。
+  const [modelsRefreshStatus, setModelsRefreshStatus] = useState<"idle" | "refreshing" | "saved" | "error">("idle");
   // 获取偏好操作及本地化文案。
   const { preferences, t, updatePreferences } = usePreferences();
 
@@ -64,6 +66,19 @@ export function SettingsWorkspace() {
       setProviderStatus("saved");
     } catch {
       setProviderStatus("error");
+    }
+  };
+
+  /** 使用当前表单凭据向供应商请求并缓存真实模型列表。 */
+  const handleModelsRefresh = async () => {
+    setModelsRefreshStatus("refreshing");
+    try {
+      await refreshProviderModels(providerForm);
+      // 刷新成功后同样清除密钥明文，减少其在 WebView 中的停留时间。
+      setProviderForm((currentForm) => ({ ...currentForm, api_key: "" }));
+      setModelsRefreshStatus("saved");
+    } catch {
+      setModelsRefreshStatus("error");
     }
   };
 
@@ -186,15 +201,31 @@ export function SettingsWorkspace() {
             <option value="responses-first">{t("responsesFirst")}</option>
           </Select>
           <div className="settings-actions">
-            <Button type="button" variant="secondary">
+            {/* 刷新操作使用当前表单内容调用真实供应商接口。 */}
+            <Button
+              disabled={modelsRefreshStatus === "refreshing"}
+              onClick={() => void handleModelsRefresh()}
+              type="button"
+              variant="secondary"
+            >
               <RefreshCw aria-hidden="true" size={17} />
-              {t("refreshModels")}
+              {modelsRefreshStatus === "refreshing" ? t("refreshingModels") : t("refreshModels")}
             </Button>
             <Button onClick={() => void handleProviderSave()} type="button">
               <Save aria-hidden="true" size={17} />
               {t("saveProvider")}
             </Button>
           </div>
+          {/* 模型刷新反馈独立展示，避免与供应商保存状态混淆。 */}
+          {modelsRefreshStatus !== "idle" && (
+            <p className={modelsRefreshStatus === "saved" ? "form-status is-success" : "form-status is-error"}>
+              {modelsRefreshStatus === "saved"
+                ? <><Check aria-hidden="true" size={15} />{t("modelsRefreshed")}</>
+                : modelsRefreshStatus === "error"
+                  ? t("unableToRefreshModels")
+                  : null}
+            </p>
+          )}
           {providerStatus !== "idle" && (
             <p className={providerStatus === "saved" ? "form-status is-success" : "form-status is-error"}>
               {providerStatus === "saved" && <Check aria-hidden="true" size={15} />}

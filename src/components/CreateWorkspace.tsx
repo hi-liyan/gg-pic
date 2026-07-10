@@ -1,14 +1,27 @@
 import { ImagePlus, Paperclip, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Select } from "./ui";
+import { getAppConfig } from "../api";
 import { usePreferences } from "../i18n";
 
 /** 创作工作区，收集提示词、参考图和生成参数。 */
 export function CreateWorkspace() {
   // 提示词为空时不允许提交，防止无效生成请求。
   const [prompt, setPrompt] = useState("");
+  // 缓存原生层返回的真实模型列表。
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  // 保存用户当前选择的模型。
+  const [model, setModel] = useState("");
   // 读取国际化文案，保证工作区随设置即时更新。
   const { t } = usePreferences();
+
+  useEffect(() => {
+    // 工作区挂载时读取最近一次刷新并持久化的模型列表。
+    void getAppConfig().then((config) => {
+      setAvailableModels(config.provider.available_models);
+      setModel(config.provider.last_options.model);
+    });
+  }, []);
 
   return (
     <form className="create-workspace" onSubmit={(event) => event.preventDefault()}>
@@ -51,8 +64,12 @@ export function CreateWorkspace() {
           <h2>{t("generate")}</h2>
         </div>
         <label className="field-label" htmlFor="model">{t("model")}</label>
-        <Select defaultValue="" id="model">
+        {/* 模型下拉框仅展示供应商刷新后返回的真实模型。 */}
+        <Select id="model" onChange={(event) => setModel(event.target.value)} value={model}>
           <option disabled value="">{t("refreshModelsInSettings")}</option>
+          {availableModels.map((availableModel) => (
+            <option key={availableModel} value={availableModel}>{availableModel}</option>
+          ))}
         </Select>
         <label className="field-label" htmlFor="size">{t("size")}</label>
         <Select defaultValue="1024x1024" id="size">

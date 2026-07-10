@@ -70,6 +70,9 @@ const messages = {
     imagesFirst: "优先 Images API",
     responsesFirst: "优先 Responses API",
     refreshModels: "刷新模型",
+    refreshingModels: "正在刷新模型",
+    modelsRefreshed: "模型已刷新",
+    unableToRefreshModels: "无法刷新模型，请检查供应商地址和 API Key。",
     saveProvider: "保存供应商",
   },
   "en-US": {
@@ -128,6 +131,9 @@ const messages = {
     imagesFirst: "Images first",
     responsesFirst: "Responses first",
     refreshModels: "Refresh models",
+    refreshingModels: "Refreshing models",
+    modelsRefreshed: "Models refreshed",
+    unableToRefreshModels: "Unable to refresh models. Check the provider URL and API key.",
     saveProvider: "Save provider",
   },
 } as const;

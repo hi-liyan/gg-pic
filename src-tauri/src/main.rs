@@ -2,8 +2,12 @@
 mod config;
 /// Tauri 命令模块在二进制入口中编译，避免命令宏跨 crate 导入限制。
 mod commands;
+/// OpenAI 兼容供应商请求模块。
+mod provider;
 
-use commands::{get_app_config, save_preferences, save_provider_config};
+use commands::{
+    get_app_config, refresh_provider_models, save_preferences, save_provider_config,
+};
 use config::ConfigRepository;
 use tauri::Manager;
 
@@ -19,7 +23,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_app_config,
             save_preferences,
-            save_provider_config
+            save_provider_config,
+            refresh_provider_models
         ])
         .run(tauri::generate_context!())
         .expect("unable to run Ima2 Image Studio");
