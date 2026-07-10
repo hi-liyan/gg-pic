@@ -294,3 +294,138 @@ input:focus, .ui-select:focus, textarea:focus { background: var(--surface-strong
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition-duration: 0ms !important; }
 }
+
+/* 参考万象宇宙首页 Header 的半透明表面、细描边与背景模糊，扩展为全局玻璃层级。 */
+html[data-theme="light"] {
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --ambient-one: rgba(121, 143, 255, 0.26);
+  --ambient-two: rgba(88, 206, 255, 0.2);
+  --ambient-three: rgba(255, 172, 109, 0.22);
+}
+
+/* 暗色主题改用冷色玻璃边缘与低亮度环境光。 */
+html[data-theme="dark"] {
+  --glass-border: rgba(210, 219, 255, 0.2);
+  --ambient-one: rgba(118, 103, 255, 0.34);
+  --ambient-two: rgba(47, 175, 255, 0.22);
+  --ambient-three: rgba(255, 108, 178, 0.2);
+}
+
+/* 外层承载漂移光晕，但不使用卡片式收缩布局。 */
+.app-ambient { isolation: isolate; min-height: 100vh; overflow: hidden; position: relative; }
+
+/* 三组环境光通过模糊和低透明度模拟玻璃后的漫反射。 */
+.ambient-orb { border-radius: 999px; filter: blur(18px); opacity: 0.85; pointer-events: none; position: fixed; z-index: -1; }
+
+/* 左上环境光作为主色氛围来源。 */
+.ambient-orb-one { animation: ambient-drift 15s ease-in-out infinite alternate; background: var(--ambient-one); height: 300px; left: 3%; top: 6%; width: 300px; }
+
+/* 右侧环境光强化主工作区的空间感。 */
+.ambient-orb-two { animation: ambient-drift 19s ease-in-out -5s infinite alternate-reverse; background: var(--ambient-two); height: 420px; right: -8%; top: 24%; width: 420px; }
+
+/* 底部环境光增加页面纵向层次。 */
+.ambient-orb-three { animation: ambient-drift 17s ease-in-out -3s infinite alternate; background: var(--ambient-three); bottom: -10%; height: 350px; left: 34%; width: 350px; }
+
+/* 应用主体保持满屏布局，避免最外层出现卡片边界。 */
+.app-shell { display: grid; grid-template-columns: 86px minmax(0, 1fr); min-height: 100vh; overflow: hidden; }
+
+/* 侧栏采用更高不透明度，保证导航在流动背景上的辨识度。 */
+.app-shell .studio-nav { background: color-mix(in srgb, var(--surface-strong) 66%, transparent); border-right-color: var(--glass-border); }
+
+/* 品牌标识以缓慢呼吸动画提供克制的生命感。 */
+.app-shell .studio-mark { animation: mark-breathe 4s ease-in-out infinite; background: linear-gradient(135deg, var(--surface-strong), var(--accent-strong)); border-color: var(--glass-border); }
+
+/* 侧栏图标悬停时轻抬并显示玻璃投影。 */
+.app-shell .nav-button { transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, color 220ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1); }
+
+/* 悬停交互使用位移与缩放反馈当前可点击元素。 */
+.app-shell .nav-button:hover { background: var(--surface-strong); border-color: var(--glass-border); box-shadow: 0 12px 24px var(--shadow); transform: translateY(-3px) scale(1.04); }
+
+/* 激活导航保持高对比渐变玻璃状态。 */
+.app-shell .nav-button.is-active { background: linear-gradient(135deg, var(--accent-strong), var(--text)); border-color: var(--glass-border); box-shadow: 0 12px 26px var(--shadow); color: var(--accent-contrast); }
+
+/* 主区域保持可滚动，同时让 Header 可以悬浮。 */
+.app-shell .studio-main { overflow: auto; padding: 0 8px 8px; }
+
+/* 顶部 Header 采用参考项目的半透明、模糊和细描边关系。 */
+.app-shell .studio-header { backdrop-filter: blur(28px) saturate(145%); background: color-mix(in srgb, var(--surface-strong) 66%, transparent); border: 1px solid var(--glass-border); border-radius: 20px; box-shadow: 0 13px 34px color-mix(in srgb, var(--shadow) 64%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28); margin: 12px 12px 0; padding: 21px 26px; position: sticky; top: 12px; z-index: 3; }
+
+/* 创作区以错峰入场衔接外层玻璃壳动画。 */
+.app-shell .create-workspace { animation: content-reveal 560ms 100ms cubic-bezier(.2, .8, .2, 1) both; gap: 14px; min-height: calc(100vh - 139px); padding: 14px; }
+
+/* 工作区面板统一为多层玻璃材质。 */
+.app-shell .workspace-panel, .app-shell .result-stage, .app-shell .history-empty, .app-shell .settings-card { backdrop-filter: blur(28px) saturate(145%); background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid var(--glass-border); box-shadow: 0 18px 46px color-mix(in srgb, var(--shadow) 74%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+
+/* 两侧表单面板悬停时加深投影，增强空间层级。 */
+.app-shell .workspace-panel { border-radius: 22px; transition: box-shadow 240ms ease, transform 240ms cubic-bezier(.2, .8, .2, 1); }
+
+/* 面板悬停仅加深玻璃投影，避免编辑时产生位移干扰。 */
+.app-shell .workspace-panel:hover { box-shadow: 0 26px 52px color-mix(in srgb, var(--shadow) 84%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.32); }
+
+/* 按钮在悬停时提供更明确的抬升和阴影反馈。 */
+.app-shell .ui-button:hover:not(:disabled) { box-shadow: 0 12px 22px var(--shadow); transform: translateY(-3px); }
+
+/* 主操作使用渐变高光，衔接深色玻璃导航。 */
+.app-shell .ui-button-primary { background: linear-gradient(135deg, var(--accent-strong), var(--text)); box-shadow: 0 12px 25px var(--shadow); }
+
+/* 次级与图标按钮使用半透明表面，避免实心块破坏通透感。 */
+.app-shell .ui-button-secondary, .app-shell .ui-button-icon { backdrop-filter: blur(16px); background: color-mix(in srgb, var(--surface-strong) 70%, transparent); border-color: var(--glass-border); }
+
+/* 结果画布保留玻璃容器并允许流光伪元素裁切。 */
+.app-shell .result-stage { border-radius: 22px; overflow: hidden; position: relative; }
+
+/* 低频横向流光强化空画布的等待状态。 */
+.app-shell .result-stage::before { animation: sheen-sweep 6s ease-in-out infinite; background: linear-gradient(110deg, transparent 34%, rgba(255, 255, 255, 0.26) 50%, transparent 66%); content: ""; inset: 0; pointer-events: none; position: absolute; transform: translateX(-120%); }
+
+/* 结果图标缓慢上下漂浮，暗示生成内容即将出现。 */
+.app-shell .result-grid-mark { animation: result-float 4.5s ease-in-out infinite; background: var(--surface-strong); border-color: var(--glass-border); }
+
+/* 历史与设置工作区同样采用切换入场动效。 */
+.app-shell .history-workspace, .app-shell .settings-workspace { animation: content-reveal 560ms 100ms cubic-bezier(.2, .8, .2, 1) both; }
+
+/* 历史工具条增加独立玻璃层，不再仅依赖底部分割线。 */
+.app-shell .history-toolbar { backdrop-filter: blur(20px); background: color-mix(in srgb, var(--surface) 60%, transparent); border: 1px solid var(--glass-border); border-radius: 19px; padding: 18px 20px; }
+
+/* 设置页卡片沿用统一玻璃边框，保证多个视图语言一致。 */
+.app-shell .settings-card { border-color: var(--glass-border); }
+
+/* 环境光以大范围、低频率位移避免造成视觉干扰。 */
+@keyframes ambient-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(0.94); }
+  to { transform: translate3d(9%, 7%, 0) scale(1.09); }
+}
+
+/* 应用玻璃壳首次渲染时从下方柔和浮现。 */
+@keyframes surface-reveal {
+  from { opacity: 0; transform: translateY(18px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 内容视图在外壳稳定后轻微上移展示。 */
+@keyframes content-reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 品牌标识以低频呼吸避免抢占内容焦点。 */
+@keyframes mark-breathe {
+  0%, 100% { box-shadow: 0 10px 26px var(--shadow); transform: translateY(0); }
+  50% { box-shadow: 0 16px 32px var(--shadow); transform: translateY(-2px); }
+}
+
+/* 生成画布图标通过轻微旋转和上下位移表达待命。 */
+@keyframes result-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-10px) rotate(2deg); }
+}
+
+/* 流光长时间停留在容器外，降低动画密度。 */
+@keyframes sheen-sweep {
+  0%, 45% { transform: translateX(-120%); }
+  72%, 100% { transform: translateX(120%); }
+}
+
+/* 用户减少动态效果时同时停止新增动画和过渡。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0ms !important; }
+}

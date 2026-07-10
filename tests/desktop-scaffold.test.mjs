@@ -99,3 +99,18 @@ test("provider settings refreshes real models and exposes them to the workspace"
   assert.match(settings, /handleModelsRefresh/);
   assert.match(workspace, /available_models/);
 });
+
+test("desktop shell uses layered glass surfaces and accessible motion", () => {
+  // 高级玻璃视觉需要统一的悬浮壳、背景光晕与动画降级策略。
+  const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
+  const styles = readFileSync(resolve(root, "src/styles.css"), "utf8");
+
+  assert.match(app, /app-ambient/);
+  assert.match(app, /app-shell/);
+  assert.match(styles, /\.app-ambient/);
+  assert.match(styles, /\.app-shell/);
+  assert.match(styles, /backdrop-filter:\s*blur/);
+  assert.match(styles, /@keyframes\s+ambient-drift/);
+  assert.match(styles, /@keyframes\s+surface-reveal/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+});
