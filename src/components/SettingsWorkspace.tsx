@@ -1,38 +1,208 @@
-import { Eye, RefreshCw, Save } from "lucide-react";
+import { Check, Eye, EyeOff, RefreshCw, Save } from "lucide-react";
+import { useEffect, useState } from "react";
+import { getAppConfig, saveProviderConfig } from "../api";
+import { usePreferences } from "../i18n";
+import type { AppPreferences, ProviderConfigInput } from "../types";
+import { Button, Select, Tabs } from "./ui";
 
-/** 供应商配置工作区，密钥只由原生层保存。 */
+/** 设置页可切换的标签值。 */
+type SettingsTab = "general" | "provider";
+
+/** 供应商表单的本地初始值。 */
+const emptyProviderForm: ProviderConfigInput = {
+  provider_name: "OpenAI-compatible provider",
+  base_url: "",
+  api_key: "",
+  protocol_priority: "images-first",
+};
+
+/** 多标签设置工作区，包含基础偏好与供应商配置。 */
 export function SettingsWorkspace() {
+  // 默认打开基础设置，便于用户找到语言和主题。
+  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  // 保存供应商表单状态，切换标签时不丢弃未提交输入。
+  const [providerForm, setProviderForm] = useState<ProviderConfigInput>(emptyProviderForm);
+  // 控制 API Key 输入框的可见性。
+  const [isApiKeyVisible, setIsApiKeyVisible] = useState(false);
+  // 记录偏好保存反馈。
+  const [preferenceStatus, setPreferenceStatus] = useState<"idle" | "saved" | "error">("idle");
+  // 记录供应商保存反馈。
+  const [providerStatus, setProviderStatus] = useState<"idle" | "saved" | "error">("idle");
+  // 获取偏好操作及本地化文案。
+  const { preferences, t, updatePreferences } = usePreferences();
+
+  useEffect(() => {
+    // 读取原生层的脱敏配置，用于初始化供应商表单。
+    void getAppConfig().then((config) => {
+      setProviderForm({
+        provider_name: config.provider.provider_name,
+        base_url: config.provider.base_url,
+        api_key: "",
+        protocol_priority: config.provider.protocol_priority,
+      });
+    });
+  }, []);
+
+  /** 立即保存基础偏好，并提示成功或失败状态。 */
+  const handlePreferencesChange = async (nextPreferences: AppPreferences) => {
+    setPreferenceStatus("idle");
+    try {
+      await updatePreferences(nextPreferences);
+      setPreferenceStatus("saved");
+    } catch {
+      setPreferenceStatus("error");
+    }
+  };
+
+  /** 保存供应商设置，密钥明文仅向原生层发送。 */
+  const handleProviderSave = async () => {
+    setProviderStatus("idle");
+    try {
+      await saveProviderConfig(providerForm);
+      // 保存后清空密钥输入，避免明文长期停留在 WebView。
+      setProviderForm((currentForm) => ({ ...currentForm, api_key: "" }));
+      setProviderStatus("saved");
+    } catch {
+      setProviderStatus("error");
+    }
+  };
+
   return (
-    <form className="provider-workspace" onSubmit={(event) => event.preventDefault()}>
-      {/* 安全边界说明放在表单之前，避免误解密钥处理方式。 */}
+    <div className="settings-workspace">
+      {/* 设置页标题介绍当前配置的作用范围。 */}
       <section className="settings-intro">
-        <p className="eyebrow">OPENAI-COMPATIBLE PROVIDER</p>
-        <h2>Provider settings</h2>
-        <p>Credentials remain in the native application layer and are never shown after saving.</p>
+        <p className="eyebrow">{t("settings")}</p>
+        <h2>{t("settings")}</h2>
       </section>
-      {/* 使用原生表单控件保证键盘导航和语义标签。 */}
-      <section className="settings-form" aria-label="Provider configuration">
-        <label className="field-label" htmlFor="provider-name">Provider name</label>
-        <input defaultValue="OpenAI-compatible provider" id="provider-name" type="text" />
-        <label className="field-label" htmlFor="base-url">Base URL</label>
-        <input id="base-url" placeholder="https://api.example.com/v1" type="url" />
-        <label className="field-label" htmlFor="api-key">API key</label>
-        <div className="secret-field">
-          <input autoComplete="off" id="api-key" placeholder="Stored only by the desktop app" type="password" />
-          <button aria-label="Reveal API key" className="icon-button" title="Reveal API key" type="button">
-            <Eye aria-hidden="true" size={17} />
-          </button>
-        </div>
-        <label className="field-label" htmlFor="protocol">Protocol priority</label>
-        <select defaultValue="images-first" id="protocol">
-          <option value="images-first">Images first</option>
-          <option value="responses-first">Responses first</option>
-        </select>
-        <div className="settings-actions">
-          <button className="secondary-button" type="button"><RefreshCw aria-hidden="true" size={17} />Refresh models</button>
-          <button className="command-button" type="submit"><Save aria-hidden="true" size={17} />Save provider</button>
-        </div>
-      </section>
-    </form>
+
+      {/* 玻璃分段标签在两个配置区域之间切换。 */}
+      <Tabs
+        ariaLabel={t("settings")}
+        items={[
+          { value: "general", label: t("basicSettings") },
+          { value: "provider", label: t("providerSettings") },
+        ]}
+        onValueChange={setActiveTab}
+        value={activeTab}
+      />
+
+      {/* 基础设置标签承载语言和主题。 */}
+      {activeTab === "general" && (
+        <section aria-label={t("basicSettings")} className="settings-card" role="tabpanel">
+          <div className="settings-section-heading">
+            <h3>{t("language")}</h3>
+            <p>{t("languageDescription")}</p>
+          </div>
+          <Select
+            aria-label={t("language")}
+            onChange={(event) => void handlePreferencesChange({
+              ...preferences,
+              locale: event.target.value as AppPreferences["locale"],
+            })}
+            value={preferences.locale}
+          >
+            <option value="zh-CN">{t("simplifiedChinese")}</option>
+            <option value="en-US">{t("english")}</option>
+          </Select>
+
+          <div className="settings-section-heading settings-section-heading-spaced">
+            <h3>{t("appearance")}</h3>
+            <p>{t("themeDescription")}</p>
+          </div>
+          <Select
+            aria-label={t("displayTheme")}
+            onChange={(event) => void handlePreferencesChange({
+              ...preferences,
+              theme: event.target.value as AppPreferences["theme"],
+            })}
+            value={preferences.theme}
+          >
+            <option value="light">{t("light")}</option>
+            <option value="dark">{t("dark")}</option>
+            <option value="system">{t("system")}</option>
+          </Select>
+          {preferenceStatus !== "idle" && (
+            <p className={preferenceStatus === "saved" ? "form-status is-success" : "form-status is-error"}>
+              {preferenceStatus === "saved" && <Check aria-hidden="true" size={15} />}
+              {preferenceStatus === "saved" ? t("settingsSaved") : t("unableToSave")}
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* 供应商标签保留原有表单功能。 */}
+      {activeTab === "provider" && (
+        <section aria-label={t("providerSettings")} className="settings-card" role="tabpanel">
+          <div className="settings-section-heading">
+            <p className="eyebrow">{t("openAiCompatibleProvider")}</p>
+            <h3>{t("providerSettings")}</h3>
+            <p>{t("credentialsDescription")}</p>
+          </div>
+          <label className="field-label" htmlFor="provider-name">{t("providerName")}</label>
+          <input
+            id="provider-name"
+            onChange={(event) => setProviderForm({ ...providerForm, provider_name: event.target.value })}
+            type="text"
+            value={providerForm.provider_name}
+          />
+          <label className="field-label" htmlFor="base-url">{t("baseUrl")}</label>
+          <input
+            id="base-url"
+            onChange={(event) => setProviderForm({ ...providerForm, base_url: event.target.value })}
+            placeholder="https://api.example.com/v1"
+            type="url"
+            value={providerForm.base_url}
+          />
+          <label className="field-label" htmlFor="api-key">{t("apiKey")}</label>
+          <div className="secret-field">
+            <input
+              autoComplete="off"
+              id="api-key"
+              onChange={(event) => setProviderForm({ ...providerForm, api_key: event.target.value })}
+              placeholder={t("apiKeyPlaceholder")}
+              type={isApiKeyVisible ? "text" : "password"}
+              value={providerForm.api_key}
+            />
+            <Button
+              aria-label={isApiKeyVisible ? t("hideApiKey") : t("revealApiKey")}
+              onClick={() => setIsApiKeyVisible((isVisible) => !isVisible)}
+              title={isApiKeyVisible ? t("hideApiKey") : t("revealApiKey")}
+              type="button"
+              variant="icon"
+            >
+              {isApiKeyVisible ? <EyeOff aria-hidden="true" size={17} /> : <Eye aria-hidden="true" size={17} />}
+            </Button>
+          </div>
+          <label className="field-label" htmlFor="protocol">{t("protocolPriority")}</label>
+          <Select
+            id="protocol"
+            onChange={(event) => setProviderForm({
+              ...providerForm,
+              protocol_priority: event.target.value as ProviderConfigInput["protocol_priority"],
+            })}
+            value={providerForm.protocol_priority}
+          >
+            <option value="images-first">{t("imagesFirst")}</option>
+            <option value="responses-first">{t("responsesFirst")}</option>
+          </Select>
+          <div className="settings-actions">
+            <Button type="button" variant="secondary">
+              <RefreshCw aria-hidden="true" size={17} />
+              {t("refreshModels")}
+            </Button>
+            <Button onClick={() => void handleProviderSave()} type="button">
+              <Save aria-hidden="true" size={17} />
+              {t("saveProvider")}
+            </Button>
+          </div>
+          {providerStatus !== "idle" && (
+            <p className={providerStatus === "saved" ? "form-status is-success" : "form-status is-error"}>
+              {providerStatus === "saved" && <Check aria-hidden="true" size={15} />}
+              {providerStatus === "saved" ? t("settingsSaved") : t("unableToSave")}
+            </p>
+          )}
+        </section>
+      )}
+    </div>
   );
 }

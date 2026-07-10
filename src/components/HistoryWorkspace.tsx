@@ -1,23 +1,29 @@
 import { Images, Search } from "lucide-react";
+import { Button } from "./ui";
+import { usePreferences } from "../i18n";
 
 /** 历史图库工作区，后续接入本地历史列表。 */
 export function HistoryWorkspace() {
+  // 读取国际化文案，保持空状态与导航语言一致。
+  const { t } = usePreferences();
+
   return (
     <div className="history-workspace">
-      <section className="history-toolbar" aria-label="History controls">
+      {/* 工具栏保留历史检索入口。 */}
+      <section aria-label={t("history")} className="history-toolbar">
         <div>
-          <p className="eyebrow">LOCAL LIBRARY</p>
-          <h2>History</h2>
+          <p className="eyebrow">{t("localLibrary")}</p>
+          <h2>{t("history")}</h2>
         </div>
-        <button aria-label="Search image history" className="icon-button" title="Search image history" type="button">
+        <Button aria-label={t("searchImageHistory")} title={t("searchImageHistory")} type="button" variant="icon">
           <Search aria-hidden="true" size={18} />
-        </button>
+        </Button>
       </section>
       {/* 空图库使用单层状态面板，避免嵌套卡片。 */}
-      <section className="history-empty" aria-label="Empty image history">
+      <section aria-label={t("noSavedImages")} className="history-empty">
         <Images aria-hidden="true" size={36} strokeWidth={1.25} />
-        <h2>No saved images</h2>
-        <p>Your generated images and reusable metadata will be stored locally.</p>
+        <h2>{t("noSavedImages")}</h2>
+        <p>{t("historyDescription")}</p>
       </section>
     </div>
   );
